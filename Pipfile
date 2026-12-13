@@ -8,7 +8,7 @@ flit = "*"
 layouts = ">=0.4.9"
 pytest = "*"
 pytest-xdist = "*"
-gitpython = "*"
+gitpython = ">=3.2.1"
 packaging = "*"
 
 [dev-packages]
