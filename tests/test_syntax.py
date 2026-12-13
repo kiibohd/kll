@@ -77,3 +77,22 @@ def test_syntax_fail_debug(input_file):
     ret = kll_run(args)
     assert ret == 0
 
+
+@pytest.mark.parametrize('source', [
+    "U\"Esc\" : U\"CapsLock\"\nU\"CapsLock\" : U\"Esc\";\n",
+    "'v' : 'd'\n'b' : 'v'\n'n' : 'm';\n'm' : 'h';\n",
+    "S0 : U\"A\"",
+])
+def test_missing_semicolon_reports_source(tmp_path, capsys, source):
+    layout = tmp_path / 'missing-semicolon.kll'
+    layout.write_text(source)
+    assert kll_run(['--emitter', 'none', str(layout)]) != 0
+    output = capsys.readouterr().out
+    assert "missing ';' after KLL statement" in output
+    assert 'missing-semicolon.kll' in output
+
+
+def test_multiline_results_and_property_colons_are_accepted(tmp_path):
+    layout = tmp_path / 'multiline.kll'
+    layout.write_text("S0 : U\"A\",\n    U\"B\";\nA[wave] <= pfunc:interp, loops:1;\n")
+    assert kll_run(['--emitter', 'none', str(layout)]) == 0
