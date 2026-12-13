@@ -954,11 +954,21 @@ class OperationClassificationStage(Stage):
                 kll_context.parent.path,
                 err.place[0],
             ))
+            return False
+
+        def missing_semicolon(token):
+            print("{0} {1}:{2}:{3}: missing ';' after KLL statement".format(
+                ERROR, kll_context.parent.source_path, token.start[0], token.start[1]
+            ))
+            return False
+
+        mapping_operators = {':', '::', ':+', ':-', 'i:', 'i::', 'i:+', 'i:-'}
 
         # Merge Misc tokens delimited by Operator and EndOfLine tokens
         kll_context.classification_token_data = []
         new_token = []
         last_operator = None
+        opener = None
         for token in tokens:
             # Check for delimiter, append new_token if ready
             if token.type in ['EndOfLine', 'Operator']:
@@ -967,8 +977,13 @@ class OperationClassificationStage(Stage):
                 if token.type == 'EndOfLine':
                     token_type = 'ROperatorData'
 
-                # If this is a 'misplaced' operator, set as Misc
+                # Property declarations can include unquoted colons on the
+                # right. A mapping already consumed its sole top-level
+                # operator, so a second operator would swallow the next mapping.
                 if token_type == last_operator:
+                    if (token.type == 'Operator'
+                            and opener.value in mapping_operators):
+                        return missing_semicolon(opener)
                     token.type = 'Misc'
                     new_token.append(token)
                     continue
@@ -981,6 +996,8 @@ class OperationClassificationStage(Stage):
                     new_token = []
                 kll_context.classification_token_data.append(token)
                 last_operator = token_type
+                if token.type == 'Operator':
+                    opener = token
 
             # Collect Misc tokens
             elif token.type in ['Misc', 'Space']:
@@ -995,6 +1012,10 @@ class OperationClassificationStage(Stage):
                 ))
                 ret = False
 
+        if last_operator == 'LOperatorData':
+            return missing_semicolon(opener)
+        if any(token.type != 'Space' for token in new_token):
+            return missing_semicolon(new_token[0])
         return ret
 
     def sort(self, kll_context):

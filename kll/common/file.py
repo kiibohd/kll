@@ -49,6 +49,7 @@ class KLLFile:
         @param context: KLL Context object
         '''
         self.path = path
+        self.source_path = path
         self.context = file_context
         self.lines = []
         self.data = ""
